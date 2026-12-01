@@ -63,9 +63,13 @@ class _CreateComplaintScreenState extends State<CreateComplaintScreen> {
     }
   }
 
+  String _normalizeCategoryName(String value) =>
+      value.trim().toLowerCase().replaceAll(' dan ', ' & ');
+
   void _applyCategorySelectionByName(String categoryTitle) {
+    final target = _normalizeCategoryName(categoryTitle);
     final match = _categories.where(
-      (cat) => cat['name']?.toLowerCase() == categoryTitle.toLowerCase(),
+      (cat) => _normalizeCategoryName(cat['name'] ?? '') == target,
     );
     if (match.isNotEmpty) {
       _selectedCategoryId = match.first['id'];
@@ -79,21 +83,24 @@ class _CreateComplaintScreenState extends State<CreateComplaintScreen> {
       final remote = await CategoryService().getActiveCategories();
       if (!mounted || remote.isEmpty) return;
 
-      final mapped = remote
-          .map(
-            (cat) => {
-              'id': cat['id']?.toString() ?? '',
-              'name': cat['name']?.toString() ?? '',
-            },
-          )
-          .where((cat) => cat['id']!.isNotEmpty && cat['name']!.isNotEmpty)
-          .toList();
+      final seenIds = <String>{};
+      final mapped = <Map<String, String>>[];
+      for (final cat in remote) {
+        final id = cat['id']?.toString().trim() ?? '';
+        final name = cat['name']?.toString().trim() ?? '';
+        if (id.isNotEmpty && name.isNotEmpty && seenIds.add(id)) {
+          mapped.add({'id': id, 'name': name});
+        }
+      }
 
       if (mapped.isEmpty) return;
+      final previousName = _selectedCategoryName;
       setState(() {
         _categories = mapped;
-        if (_selectedCategoryName != null) {
-          _applyCategorySelectionByName(_selectedCategoryName!);
+        _selectedCategoryId = null;
+        _selectedCategoryName = null;
+        if (previousName != null) {
+          _applyCategorySelectionByName(previousName);
         }
       });
     } catch (_) {
@@ -246,7 +253,11 @@ class _CreateComplaintScreenState extends State<CreateComplaintScreen> {
 
               _buildLabel('Kategori Pengaduan'),
               DropdownButtonFormField<String>(
-                initialValue: _selectedCategoryId,
+                initialValue: _categories.any(
+                  (cat) => cat['id'] == _selectedCategoryId,
+                )
+                    ? _selectedCategoryId
+                    : null,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.category_outlined),
