@@ -1,85 +1,108 @@
-# LaporKita — Public Complaint Management System
+# LaporKita
 
-**LaporKita** adalah aplikasi mobile pelaporan fasilitas umum dan pelayanan publik berbasis **Flutter** dengan pemantauan status *real-time* antara **Masyarakat (Warga)** dan **Petugas (Admin)**.
+Aplikasi mobile pelaporan fasilitas umum dan pelayanan publik berbasis Flutter. Masyarakat dapat melaporkan masalah seperti jalan rusak, lampu jalan mati, drainase tersumbat, atau sampah, lalu memantau status penanganannya secara *real-time*. Petugas (admin) dapat melihat seluruh aduan, mengubah status, dan memberikan tanggapan resmi.
 
----
+Acuan regulasi: UU No. 25 Tahun 2009 dan Perpres No. 76 Tahun 2013 tentang Pelayanan Publik.
 
-## Fitur Utama
+## Fitur
 
-### 1. Autentikasi & Kontrol Akses (RBAC)
-* **Splash Screen**: Memeriksa sesi `FirebaseAuth` secara otomatis dan mengarahkan pengguna ke halaman sesuai peran (`user` atau `admin`).
-* **Pilih Peran (`RoleSelectionScreen`)**: Memisahkan alur masuk **Warga** dan **Petugas / Admin**.
-* **Login & Registrasi**: Warga dapat mendaftar akun baru (otomatis `role: "user"`), sedangkan akun **Petugas / Admin** hanya dapat login (dikelola oleh administrator sistem).
+### Warga (`user`)
 
-### 2. Persona Warga (Citizen)
-* **Beranda**: Menyediakan 8 kategori pengaduan (*Infrastruktur & Fasilitas Umum*, *Kebersihan & Lingkungan*, *Transportasi & Lalu Lintas*, *Penerangan Jalan*, *Pelayanan Publik*, *Keamanan & Ketertiban*, *Sosial*, dan *Lainnya*) serta tombol mengambang **`+ Lapor`**.
-* **Buat Pengaduan**: Form tervalidasi dengan batas karakter (Judul maks 50, Deskripsi maks 500, Lokasi maks 150) dan lampiran hingga **5 foto bukti**.
-* **Riwayat Laporan**: Daftar aduan *real-time*, filter status (`Semua`, `Menunggu`, `Diproses`, `Selesai`, `Ditolak`), pop-up detail + galeri foto, serta pembatalan aduan dengan konfirmasi **countdown 5 detik** (khusus status `Menunggu`).
-* **Profil**: Lihat & edit profil, halaman FAQ, dan logout.
+- Splash screen, onboarding (sekali), registrasi, login, dan logout.
+- Membuat aduan: judul, kategori, deskripsi, alamat/patokan lokasi, dan foto dari kamera atau galeri.
+- Melihat daftar aduan pribadi yang diperbarui secara *real-time*.
+- Melihat detail aduan beserta tanggapan petugas.
+- Membatalkan/menghapus aduan, hanya saat statusnya masih `Menunggu`.
+- Melihat dan mengubah profil (`name`, `phone`).
+- Halaman FAQ.
 
-### 3. Persona Petugas (Admin)
-* **Dashboard Petugas**: Ringkasan jumlah aduan (`Menunggu`, `Diproses`, `Selesai`), filter 5 status, dan daftar seluruh laporan secara *real-time*.
-* **Kelola Aduan**: Detail lengkap laporan (galeri foto, pelapor, kategori, lokasi, deskripsi) serta tindak lanjut status sesuai *State Machine* (`Menunggu` → `Diproses`/`Ditolak`, `Diproses` → `Selesai`) beserta tanggapan resmi.
+### Petugas (`admin`)
 
----
+- Login dan logout (akun petugas tidak dibuat lewat registrasi).
+- Dashboard ringkasan jumlah aduan per status.
+- Melihat seluruh aduan dan memfilternya berdasarkan status.
+- Mengubah status aduan dan menulis tanggapan resmi.
+- Melihat dan mengubah profil sendiri.
 
-## Tech Stack
+### Alur status aduan
 
-* **Frontend**: Flutter (Dart, Material 3), `google_fonts`, `flutter_svg`, `image_picker`
-* **Backend & Database**: Firebase Authentication, Cloud Firestore
-* **Media Storage**: Cloudinary (upload hingga 5 foto per pengaduan)
-
----
-
-## Struktur Proyek (`lib/`)
-
-```text
-lib/
-├── core/
-│   ├── constants/    # Warna (AppColors), rute (AppRoutes), enum & kategori (AppCategories)
-│   ├── theme/        # Konfigurasi tema global Material 3 (AppTheme)
-│   └── utils/        # Validator form reusable (FormValidators)
-├── models/           # UserModel & ComplaintModel
-├── services/         # AuthService, ComplaintService, CategoryService
-├── widgets/          # AppLogo, CustomInput, PrimaryButton, ComplaintCard, StatusBadge, ComplaintPhotoGallery
-└── screens/
-    ├── auth/         # Splash, Onboarding, RoleSelection, Login, Register
-    ├── user/         # HomeUser, CreateComplaint, ComplaintHistory, DetailComplaint
-    ├── admin/        # DashboardAdmin, DetailAdmin
-    └── profile/      # Profile, EditProfile, FAQ
+```
+Menunggu ──► Diproses ──► Selesai   (tanggapan wajib saat Selesai)
+    │
+    └──────► Ditolak                (tanggapan wajib)
 ```
 
----
+Warga hanya dapat membatalkan aduan yang berstatus `Menunggu`.
 
-## Cara Menjalankan Proyek
+## Teknologi
+
+- **Framework:** Flutter (Dart), target minimal Android 6.0 (API 23)
+- **Autentikasi:** Firebase Authentication (Email/Password)
+- **Database:** Cloud Firestore
+- **Penyimpanan foto:** Cloudinary
+
+## Struktur Folder
+
+```
+lib/
+├── core/        # konstanta, tema, utilitas (validator, kompresi gambar)
+├── models/      # user_model.dart, complaint_model.dart
+├── services/    # auth, kategori, aduan
+├── widgets/     # komponen UI yang dipakai ulang
+└── screens/
+    ├── auth/    # splash, onboarding, login, register
+    ├── user/    # beranda, buat aduan, detail aduan
+    ├── admin/   # dashboard, detail admin
+    └── profile/ # profil, edit profil, FAQ
+test/            # unit test dan widget test
+```
+
+## Menjalankan Proyek
 
 ### Prasyarat
-* Flutter SDK terpasang (`flutter doctor` bersih)
-* Konfigurasi Firebase (`lib/firebase_options.dart` & `android/app/google-services.json`) sudah tersedia
 
-### Langkah Instalasi & Jalankan
-```powershell
-# 1. Unduh seluruh dependensi
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (sesuai versi pada `pubspec.yaml`)
+- Android Studio atau VS Code dengan ekstensi Flutter
+- Emulator Android atau perangkat fisik
+- Konfigurasi Firebase proyek (misalnya `google-services.json` untuk Android) dan akun Cloudinary dengan upload preset `laporkita_upload`
+
+### Langkah
+
+```bash
+# 1. Clone repositori
+git clone https://github.com/riqbals/LaporKita.git
+cd LaporKita
+
+# 2. Pasang dependensi
 flutter pub get
 
-# 2. Jalankan di perangkat Android / Emulator
+# 3. Jalankan aplikasi
 flutter run
-
-# Atau jalankan ringan di web-server lokal
-flutter run -d web-server --web-port=8080
 ```
 
-### Pengujian & Build Rilis
-```powershell
-# Menjalankan seluruh automated widget test
+Gunakan `flutter devices` untuk melihat perangkat yang tersedia, lalu `flutter run -d <id-perangkat>` untuk memilih salah satu.
+
+## Menjalankan Test
+
+```bash
+# Semua test
 flutter test
 
-# Build APK Android versi rilis
-flutter build apk --release
+# Satu file saja
+flutter test test/unit_test.dart
 ```
 
----
+Isi folder `test/`:
 
-## Dokumentasi Terkait
-* [PRD.md](PRD.md) — *Single Source of Truth* spesifikasi sistem, RBAC, skema data, dan State Machine.
-* [FRONTEND_SETUP.md](FRONTEND_SETUP.md) — Dokumentasi inisialisasi struktur proyek dan *Design System*.
+- `unit_test.dart`: unit test `FormValidators`.
+- `complaint_model_test.dart` dan `user_model_test.dart`: unit test model data.
+- `widget_test.dart`: widget test alur utama aplikasi.
+
+## Kontribusi
+
+Gunakan satu branch per tugas, lalu ajukan Pull Request ke `main`. Format pesan commit mengikuti pola `jenis(lingkup): deskripsi`, misalnya:
+
+```
+test(unit): add unit tests for FormValidators
+docs(readme): document project overview, setup, and test commands
+```
